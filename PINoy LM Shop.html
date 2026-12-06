@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PINoy LM Shop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: product panels on the left, sticky order summary on the right; one column with a bottom total bar on phones. Single black and gold theme by choice. */
+:root{
+  --bg:#0a0907; --panel:#13110c; --panel2:#1b1810; --line:#332c1a;
+  --gold:#d4a63a; --gold-hi:#f3d27a; --text:#f2ebd8; --muted:#a39a82;
+  --ok:#62c184; --warn:#e3a14d; --bad:#e46a5a;
+  --display:"Cinzel",Georgia,serif; --body:"Rajdhani","Segoe UI",system-ui,sans-serif;
+  color-scheme:dark;
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--body);font-size:17px;line-height:1.4;
+  background-image:radial-gradient(900px 400px at 50% -120px,rgba(212,166,58,.14),transparent 70%)}
+button,input,select{font:inherit;color:inherit}
+h1,h2,h3{font-family:var(--display);margin:0;letter-spacing:.02em;text-wrap:balance}
+:focus-visible{outline:2px solid var(--gold-hi);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+.muted{color:var(--muted)}
+.hint{color:var(--muted);font-size:15px;margin:8px 0 0}
+</style>
+</head>
+<body>
+
+<style>
+header{border-bottom:1px solid var(--line);background:rgba(10,9,7,.85);position:sticky;top:0;z-index:20;backdrop-filter:blur(6px)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}
+.brand{display:flex;flex-direction:column;line-height:1.1}
+.brand b{font-family:var(--display);font-size:22px;color:var(--gold-hi);letter-spacing:.06em}
+.brand span{font-size:14px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--gold);background:transparent;color:var(--gold-hi);font-weight:700;letter-spacing:.03em;cursor:pointer;text-decoration:none;transition:background .15s,transform .15s}
+.btn:hover{background:rgba(212,166,58,.12)}
+.btn.primary{background:linear-gradient(180deg,#f3d27a,#c9962a);color:#1a1405;border-color:#f3d27a}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.primary[aria-disabled="true"]{background:var(--panel2);color:var(--muted);border-color:var(--line);cursor:not-allowed;filter:none}
+.btn.small{min-height:38px;padding:0 14px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.intro{padding:22px 0 8px}
+.intro h1{font-size:clamp(24px,5vw,36px);color:var(--text)}
+.intro p{margin:8px 0 0;color:var(--muted);max-width:60ch}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding:0;list-style:none}
+.facts li{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 12px;font-size:15px;color:var(--gold-hi)}
+</style>
+<header>
+  <div class="wrap bar">
+    <div class="brand"><b>PINOY LM SHOP</b><span>Lords Mobile</span></div>
+    <a class="btn small" id="wa-top" href="#" target="_blank" rel="noopener">WhatsApp</a>
+  </div>
+</header>
+<div class="wrap intro">
+  <h1>Gems, RSS Codes and Bot Services</h1>
+  <p>Pick your items, review the total, then send the order on WhatsApp. We confirm and process every order by hand.</p>
+  <ul class="facts"><li>No login</li><li>Prices in PHP</li><li>Manual confirmation</li></ul>
+</div>
+
+<style>
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0 16px}
+.tab{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border:1px solid var(--line);background:var(--panel);border-radius:10px;cursor:pointer;text-align:left;min-height:60px;transition:border-color .15s,background .15s}
+.tab:hover{border-color:var(--gold)}
+.tab[aria-selected="true"]{border-color:var(--gold-hi);background:linear-gradient(180deg,#221d10,#15120a);box-shadow:inset 0 -2px 0 var(--gold)}
+.tab b{font-family:var(--display);font-size:15px;letter-spacing:.03em}
+.stat{font-size:13px;display:flex;align-items:center;gap:6px;color:var(--muted)}
+.stat i{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block}
+.stat.limited i{background:var(--warn)}
+.stat.out i{background:var(--bad)}
+@media(max-width:640px){.tabs{grid-template-columns:repeat(2,1fr)}}
+</style>
+<main class="wrap">
+  <div class="tabs" role="tablist" aria-label="Product categories" id="tabs"></div>
+
+<style>
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:20px;align-items:start;padding-bottom:110px}
+@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card+.card{margin-top:14px}
+.card h2{font-size:19px;color:var(--gold-hi)}
+.card h3{font-size:15px;color:var(--gold);margin-bottom:6px}
+.card>p{margin:6px 0 0;color:var(--muted)}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 0}
+.seg button{min-height:42px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-weight:600}
+.seg button[aria-pressed="true"]{border-color:var(--gold-hi);background:rgba(212,166,58,.16);color:var(--gold-hi)}
+.seg button:disabled{opacity:.4;cursor:not-allowed}
+.seg small{display:block;font-size:13px;font-weight:500;color:var(--muted)}
+.rows{margin:12px -16px -16px;border-top:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:12px;padding:11px 16px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .nm{flex:1;min-width:0}
+.row .nm b{display:block;font-size:18px}
+.row .nm span{font-size:14px;color:var(--muted)}
+.row .pr{font-weight:700;font-size:18px;color:var(--gold-hi);font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{margin:12px 0 0;padding:10px 12px;border-left:3px solid var(--gold);background:var(--panel2);border-radius:0 8px 8px 0;font-size:15px;color:var(--muted)}
+.note.warn{border-left-color:var(--warn)}
+.note button{background:none;border:0;padding:0;color:var(--gold-hi);text-decoration:underline;cursor:pointer;font-weight:600}
+.stepper{display:flex;align-items:center;gap:8px;margin-top:12px}
+.stepper button{width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);font-size:22px;cursor:pointer}
+.stepper input{width:110px;height:44px;text-align:center;background:var(--bg);border:1px solid var(--line);border-radius:8px;font-size:20px;font-weight:700}
+label.lbl{display:block;margin-top:14px;font-weight:600;color:var(--gold)}
+.sum{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:14px;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.sum b{font-size:24px;color:var(--gold-hi);font-variant-numeric:tabular-nums}
+.sum span{color:var(--muted)}
+.card .btn.full{width:100%;margin-top:12px}
+</style>
+  <div class="layout">
+    <section id="panel" aria-live="polite"></section>
+
+<style>
+aside#order{position:sticky;top:78px}
+@media(max-width:900px){aside#order{position:static}}
+.line{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.line .t{font-weight:700}
+.line .d{grid-column:1;color:var(--muted);font-size:14px}
+.line .p{grid-row:1;grid-column:2;font-weight:700;color:var(--gold-hi);font-variant-numeric:tabular-nums}
+.line .q{grid-column:1/-1;display:flex;align-items:center;gap:6px;margin-top:4px}
+.line .q button{width:34px;height:34px;border-radius:6px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-size:18px}
+.line .q span{min-width:28px;text-align:center;font-weight:700}
+.line .q .rm{width:auto;padding:0 10px;margin-left:auto;font-size:14px;color:var(--muted)}
+.empty{padding:14px 0;color:var(--muted)}
+.total{display:flex;justify-content:space-between;align-items:baseline;padding:14px 0 6px}
+.total span{color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-size:14px}
+.total strong{font-size:30px;color:var(--gold-hi);font-variant-numeric:tabular-nums}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.fields label{font-size:14px;color:var(--muted);display:block}
+.fields input{width:100%;height:44px;margin-top:4px;padding:0 10px;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.links{display:flex;flex-wrap:wrap;gap:6px 14px;margin:12px 0 4px}
+.links button{background:none;border:0;padding:4px 0;color:var(--gold-hi);text-decoration:underline;cursor:pointer;font-weight:600;font-size:15px}
+.check{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:15px;color:var(--text);cursor:pointer}
+.check input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--gold);flex:none}
+#place{width:100%;margin-top:14px;min-height:50px;font-size:18px}
+#place-hint{min-height:1.4em}
+</style>
+    <aside id="order" class="card" aria-label="Your order">
+      <h2>Your order</h2>
+      <div id="lines"></div>
+      <div class="total"><span>Total</span><strong id="total">₱0</strong></div>
+      <div class="fields">
+        <div><label for="ign">IGN (optional)</label><input id="ign" autocomplete="off" maxlength="40"></div>
+        <div><label for="kdm">Kingdom (optional)</label><input id="kdm" autocomplete="off" maxlength="20"></div>
+      </div>
+      <p class="hint">We don't ask for screenshots or account details here. If we need anything to process your order, we'll ask on WhatsApp.</p>
+      <div class="links" id="rule-links"></div>
+      <label class="check"><input type="checkbox" id="agree"><span>I have read the rules for my items and agree to the Customer Agreement. I understand an order is a request and is confirmed by PINOY LM SHOP.</span></label>
+      <label class="check" id="bot-check" hidden><input type="checkbox" id="botagree"><span>I understand Bot Services use third-party automation. My account may get restrictions or bans, and PINOY LM SHOP cannot guarantee safety.</span></label>
+      <a id="place" class="btn primary" href="#" target="_blank" rel="noopener" aria-disabled="true">Place order on WhatsApp</a>
+      <p id="place-hint" class="hint" role="status"></p>
+      <p class="hint">WhatsApp opens with your order filled in. Press Send there. Payment and delivery steps follow in the chat.</p>
+    </aside>
+  </div>
+</main>
+
+<style>
+#mbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(14,12,8,.96);border-top:1px solid var(--gold);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:none;align-items:center;justify-content:space-between;gap:12px}
+#mbar .sm{display:flex;flex-direction:column;line-height:1.15}
+#mbar .sm span{font-size:14px;color:var(--muted)}
+#mbar .sm b{font-size:22px;color:var(--gold-hi)}
+@media(max-width:900px){#mbar.on{display:flex}}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--gold-hi);color:#1a1405;font-weight:700;padding:8px 16px;border-radius:999px;z-index:50;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+.modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.78);display:flex;align-items:flex-end;justify-content:center;padding:0}
+@media(min-width:700px){.modal{align-items:center;padding:20px}}
+.sheet{background:var(--panel);border:1px solid var(--gold);border-radius:14px 14px 0 0;width:100%;max-width:620px;max-height:88vh;display:flex;flex-direction:column}
+@media(min-width:700px){.sheet{border-radius:14px}}
+.sheet header{position:static;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);background:none;backdrop-filter:none}
+.sheet h2{font-size:18px;color:var(--gold-hi)}
+.sheet .body{padding:14px 16px;overflow:auto}
+.sheet ul{margin:0;padding-left:20px}
+.sheet li{margin:7px 0}
+.sheet p{margin:0 0 10px}
+.sheet .warnbox{border:1px solid var(--warn);background:rgba(227,161,77,.1);border-radius:8px;padding:10px 12px;margin-bottom:12px}
+.sheet footer{padding:12px 16px;border-top:1px solid var(--line)}
+.site-foot{border-top:1px solid var(--line);padding:18px 0 90px;color:var(--muted);font-size:14px;text-align:center}
+</style>
+<footer class="site-foot wrap">PINOY LM SHOP is an independent shop. Orders are requests and are confirmed by the shop on WhatsApp.</footer>
+<div id="mbar"><div class="sm"><span id="mcount">0 items</span><b id="mtotal">₱0</b></div><a class="btn primary" href="#order" id="mgo">Review order</a></div>
+<div id="toast" role="status"></div>
+<div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mtitle">
+  <div class="sheet">
+    <header><h2 id="mtitle"></h2></header>
+    <div class="body" id="mbody"></div>
+    <footer><button class="btn primary" id="mclose" style="width:100%">Close</button></footer>
+  </div>
+</div>
+
+<script>
+/* ===== EDIT HERE: WhatsApp number, availability and prices ===== */
+const CONFIG = {
+  whatsapp: "639279322948",
+  /* status per category: "available", "limited" or "out" */
+  status: { gems: "available", code: "available", manual: "available", bot: "available" }
+};
+const GEMS = [
+  { label: "Below 800M", rate: 310 },
+  { label: "800M–1.3B", rate: 320 },
+  { label: "1.3B–2.5B", rate: 340 }
+];
+const OLD_KD = [
+  { pkg: "44444", prima: 80, falcon: 100 }, { pkg: "44442", prima: 70, falcon: 90 },
+  { pkg: "44440", prima: 60, falcon: 80 },  { pkg: "22222", prima: 55, falcon: 75 },
+  { pkg: "22221", prima: 45, falcon: 65 },  { pkg: "22220", prima: 40, falcon: 60 },
+  { pkg: "11111", prima: 35, falcon: 55 },  { pkg: "11110", prima: 30, falcon: 50 }
+];
+const NEW_KD = [
+  { pkg: "44444", price: 140 }, { pkg: "44442", price: 120 }, { pkg: "44440", price: 100 },
+  { pkg: "22222", price: 90 },  { pkg: "22221", price: 75 },  { pkg: "22220", price: 60 },
+  { pkg: "11111", price: 55 },  { pkg: "11110", price: 45 }
+];
+const PRIMA_4B = [
+  { name: "4B Food", price: 35 }, { name: "4B Stone", price: 35 },
+  { name: "4B Wood", price: 35 }, { name: "4B Ore", price: 35 }
+];
+const MANUAL = [
+  { name: "44440", price: 45 }, { name: "44442", price: 55 }, { name: "44444 Full Bank", price: 65 }
+];
+const FARM_BOT = [
+  { name: "1 Month", price: 150 }, { name: "3 Months", price: 420 },
+  { name: "6 Months", price: 750 }, { name: "1 Year", price: 1400 }
+];
+const WAR_BOT = { name: "War Bot", price: 170 };
+/* ================================================================ */
+
+const TABS = [
+  { id: "gems", name: "Gems" },
+  { id: "code", name: "RSS Code" },
+  { id: "manual", name: "Manual RSS" },
+  { id: "bot", name: "Bot Services" }
+];
+const STATUS_TEXT = { available: "Available", limited: "Limited stock", out: "Unavailable" };
+
+const RULES = {
+  general: { title: "General shop rules", items: [
+    "PINOY LM SHOP offers Lords Mobile Gems, RSS, RSS Codes and Bot Services.",
+    "All prices are in Philippine Peso (PHP).",
+    "Check your product, quantity, Kingdom and total before you order.",
+    "All orders depend on stock and service availability.",
+    "Give accurate information to avoid delivery errors.",
+    "The shop may update prices and service policies when necessary.",
+    "Placing an order does not mean it is completed or delivered. An order is complete only after the shop confirms it.",
+    "Orders are processed after we have what we need and payment is verified.",
+    "We do not force you to share private information on the website. We only ask for what is needed to process your items, and we ask on WhatsApp.",
+    "Orders are sent through WhatsApp for manual confirmation. The Place Order button opens WhatsApp with your order filled in, and you press Send yourself.",
+    "Payment and delivery instructions are given in the WhatsApp chat."
+  ]},
+  gems: { title: "Gems rules", items: [
+    "Gems price depends on your Might bracket. The website calculates the total.",
+    "There is no minimum Might under the current shop policy.",
+    "Make sure your in-game location is correct before ordering.",
+    "To verify and deliver, we may ask on WhatsApp for your in-game location or guild details. Share only what is needed, and the guild may need to be public if public visibility is required for verification.",
+    "Delivery depends on service availability and verification."
+  ]},
+  code: { title: "RSS Code rules", items: [
+    "You are buying an RSS Code. This is not manual resource sending.",
+    "Prima Code: code delivery through the Prima website.",
+    "Falcon Code: code delivery through Telegram. Falcon Full Bank takes around 40 minutes.",
+    "Old KD RSS Code is available through Prima and Falcon. New KD RSS Code is Falcon only.",
+    "KD 2018 onwards: ask for the price on WhatsApp using the inquiry button.",
+    "Individual 4B resources are Prima Code products, not Manual RSS.",
+    "Delivery times are estimates and depend on availability and processing."
+  ]},
+  manual: { title: "Manual RSS rules", intro: "Slow delivery.", items: [
+    "Manual RSS is a separate service from RSS Code.",
+    "Resources are processed and sent by hand, so delivery can take longer depending on workload and availability.",
+    "We may ask for a clear in-game location screenshot on WhatsApp so we can send to the right place.",
+    "Use the correct Kingdom and IGN. Wrong location details can cause delays or failed delivery.",
+    "Wait for our confirmation that your order is being processed."
+  ]},
+  bot: { title: "Bot Services rules", warn: true, items: [
+    "Pick the correct bot service and subscription duration.",
+    "A subscription is activated after payment is verified and setup is confirmed.",
+    "Account details for setup are collected only in a private setup chat after your order is confirmed. Never post credentials in a public message or in the order message.",
+    "Do not share your credentials with anyone else.",
+    "Bot services are non-refundable after activation, subject to applicable consumer rights.",
+    "Renewal is your responsibility unless a separate renewal arrangement is agreed.",
+    "Service can depend on third-party software, game updates or technical issues. PINOY LM SHOP does not guarantee uninterrupted service or protection from game penalties.",
+    "War Bot setup details and duration are confirmed on WhatsApp."
+  ]},
+  agreement: { title: "Customer agreement", intro: "By proceeding with an order, I confirm that:", items: [
+    "I have read and understood the shop rules.",
+    "I have checked my selected products and total price.",
+    "I understand the delivery method and estimated delivery time.",
+    "I will provide the details needed to process my order when PINOY LM SHOP asks for them.",
+    "I understand that Bot Services carry third-party automation and account ban risks.",
+    "I agree to contact PINOY LM SHOP through WhatsApp for order confirmation and processing.",
+    "I understand that placing an order is a request for service and is subject to confirmation by PINOY LM SHOP."
+  ]}
+};
+const BOT_WARNING = [
+  "Using third-party automation tools may violate the game's Terms of Service or policies and may result in account restrictions, suspension or permanent bans.",
+  "Based on service experience, the risk may be relatively low under certain conditions, but no service can guarantee a ban-free account.",
+  "By buying or using our bot services, you acknowledge that you understand the risks, you accept that your account may receive penalties or restrictions, PINOY LM SHOP cannot guarantee account safety or immunity from bans, you are responsible for deciding whether to use the service, and you must follow the service instructions and operating guidelines.",
+  "Use at your own risk."
+];
+
+const $ = (s) => document.querySelector(s);
+const peso = (n) => "₱" + n.toLocaleString("en-US");
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const waLink = (text) => "https://wa.me/" + CONFIG.whatsapp + (text ? "?text=" + encodeURIComponent(text) : "");
+
+const state = { tab: "gems", bracket: 0, units: 10, kd: "old", method: "prima", cart: [], reg: {} };
+
+/* ---------- tabs ---------- */
+function renderTabs() {
+  $("#tabs").innerHTML = TABS.map((t) => {
+    const st = CONFIG.status[t.id];
+    return `<button class="tab" role="tab" id="tab-${t.id}" data-tab="${t.id}" aria-selected="${state.tab === t.id}">
+      <b>${t.name}</b><span class="stat ${st}"><i></i>${STATUS_TEXT[st]}</span></button>`;
+  }).join("");
+}
+
+/* ---------- panels ---------- */
+function row(id, name, sub, price, item, off) {
+  state.reg[id] = item;
+  return `<div class="row"><div class="nm"><b>${esc(name)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</div>
+    <div class="pr">${peso(price)}</div>
+    <button class="btn small" data-act="add" data-id="${id}" ${off ? "disabled" : ""} aria-label="Add ${esc(name)} to order">Add</button></div>`;
+}
+function statusNote(cat) {
+  const st = CONFIG.status[cat];
+  if (st === "out") return `<div class="note warn">This service is unavailable right now. You can still message us on WhatsApp to ask when it returns.</div>`;
+  if (st === "limited") return `<div class="note warn">Limited stock. We confirm availability on WhatsApp before payment.</div>`;
+  return "";
+}
+
+function panelGems() {
+  const off = CONFIG.status.gems === "out";
+  const b = GEMS[state.bracket];
+  return `<div class="card"><h2>Gems</h2>
+    <p>Price depends on your Might. The total updates as you choose.</p>
+    ${statusNote("gems")}
+    <h3 style="margin-top:14px">Your Might</h3>
+    <div class="seg" role="group" aria-label="Might bracket">${GEMS.map((g, i) =>
+      `<button data-act="bracket" data-i="${i}" aria-pressed="${i === state.bracket}">${g.label}<small>${peso(g.rate)} per 100K</small></button>`).join("")}</div>
+    <label class="lbl" for="g-units">How many 100K of gems?</label>
+    <div class="stepper"><button data-act="gstep" data-d="-1" aria-label="Less">−</button>
+      <input id="g-units" inputmode="numeric" value="${state.units}"><button data-act="gstep" data-d="1" aria-label="More">+</button></div>
+    <div class="seg" role="group" aria-label="Quick amounts">${[10, 20, 50, 100].map((n) =>
+      `<button data-act="gpreset" data-n="${n}">${n / 10}M</button>`).join("")}</div>
+    <div class="sum"><span id="g-gems">${(state.units * 100000).toLocaleString("en-US")} gems · ${esc(b.label)}</span><b id="g-total">${peso(state.units * b.rate)}</b></div>
+    <button class="btn primary full" data-act="gadd" ${off ? "disabled" : ""}>Add to order</button>
+    <div class="note"><button data-rules="gems">Read Gems rules</button></div></div>`;
+}
+
+function panelCode() {
+  const off = CONFIG.status.code === "out";
+  const isNew = state.kd === "new";
+  if (isNew) state.method = "falcon";
+  const list = isNew ? NEW_KD : OLD_KD;
+  const rows = list.map((p, i) => {
+    const price = isNew ? p.price : p[state.method];
+    const meth = state.method === "prima" ? "Prima" : "Falcon";
+    const sub = (isNew ? "New KD" : "Old KD") + " · " + meth + (state.method === "falcon" && p.pkg === "44444" ? " · Full Bank ~40 min" : "");
+    return row("c" + i, p.pkg, sub, price, { cat: "code", label: `RSS Code ${isNew ? "New KD" : "Old KD"} ${p.pkg}`, detail: meth + " code", price }, off);
+  }).join("");
+  const prima = PRIMA_4B.map((p, i) => row("p" + i, p.name, "Prima Code", p.price,
+    { cat: "code", label: `RSS Code ${p.name}`, detail: "Prima code", price: p.price }, off)).join("");
+  return `<div class="card"><h2>RSS Code</h2>
+    <p>You receive a code, not manual resource sending.</p>
+    ${statusNote("code")}
+    <h3 style="margin-top:14px">Kingdom type</h3>
+    <div class="seg" role="group" aria-label="Kingdom type">
+      <button data-act="kd" data-v="old" aria-pressed="${!isNew}">Old KD</button>
+      <button data-act="kd" data-v="new" aria-pressed="${isNew}">New KD</button></div>
+    <h3 style="margin-top:14px">Delivery method</h3>
+    <div class="seg" role="group" aria-label="Delivery method">
+      <button data-act="method" data-v="prima" aria-pressed="${state.method === "prima"}" ${isNew ? "disabled" : ""}>Prima<small>Prima website</small></button>
+      <button data-act="method" data-v="falcon" aria-pressed="${state.method === "falcon"}">Falcon<small>Telegram</small></button></div>
+    ${isNew ? `<div class="note">New KD codes are available through Falcon only.</div>` : ""}
+    <div class="rows">${rows}</div></div>
+    <div class="card"><h2>Individual 4B resources</h2><p>Prima Code products. These are codes, not Manual RSS.</p>
+    <div class="rows">${prima}</div></div>
+    <div class="card"><h2>KD 2018 onwards</h2><p>Prices for these kingdoms are given on request.</p>
+    <a class="btn full" style="margin-top:12px" target="_blank" rel="noopener" href="${waLink("Hi PINOY LM SHOP, I want to ask the RSS Code price for KD 2018 onwards.\nKingdom: ")}">KD 2018+ inquiry on WhatsApp</a>
+    <div class="note"><button data-rules="code">Read RSS Code rules</button></div></div>`;
+}
+
+function panelManual() {
+  const off = CONFIG.status.manual === "out";
+  const rows = MANUAL.map((p, i) => row("m" + i, p.name, "Manual RSS · slow delivery", p.price,
+    { cat: "manual", label: `Manual RSS ${p.name}`, detail: "Sent by hand", price: p.price }, off)).join("");
+  return `<div class="card"><h2>Manual RSS</h2>
+    <p>Resources are sent by hand. Delivery is slower and depends on our workload.</p>
+    ${statusNote("manual")}
+    <div class="note">Different from RSS Code. If we need a location screenshot to send to the right place, we ask on WhatsApp.</div>
+    <div class="rows">${rows}</div>
+    <div class="note" style="margin-top:28px"><button data-rules="manual">Read Manual RSS rules</button></div></div>`;
+}
+
+function panelBot() {
+  const off = CONFIG.status.bot === "out";
+  const farm = FARM_BOT.map((p, i) => row("f" + i, "Farm Bot · " + p.name, "Automates farming tasks", p.price,
+    { cat: "bot", label: `Farm Bot ${p.name}`, detail: "Subscription", price: p.price }, off)).join("");
+  const war = row("w0", WAR_BOT.name, "Setup details and duration confirmed on WhatsApp", WAR_BOT.price,
+    { cat: "bot", label: WAR_BOT.name, detail: "Setup confirmed on WhatsApp", price: WAR_BOT.price }, off);
+  return `<div class="card"><h2>Bot Services</h2>
+    <p>Automation for farming and other gameplay tasks.</p>
+    ${statusNote("bot")}
+    <div class="note warn"><b>Ban risk.</b> Third-party automation may break the game's rules and can lead to restrictions or bans. No service can guarantee a safe account. <button data-rules="bot">Read the full disclaimer and rules</button></div>
+    <h3 style="margin-top:14px">Farm Bot</h3>
+    <div class="rows" style="margin-bottom:0">${farm}</div></div>
+    <div class="card"><h2>War Bot</h2>
+    <div class="rows" style="margin-top:8px">${war}</div>
+    <div class="note" style="margin-top:28px">Never send account credentials in the order message. Setup details are collected privately after we confirm your order.</div></div>`;
+}
+
+function renderPanel() {
+  state.reg = {};
+  const fn = { gems: panelGems, code: panelCode, manual: panelManual, bot: panelBot }[state.tab];
+  const el = $("#panel");
+  el.setAttribute("role", "tabpanel");
+  el.setAttribute("aria-labelledby", "tab-" + state.tab);
+  el.innerHTML = fn();
+}
+
+function updateGems() {
+  const b = GEMS[state.bracket];
+  const i = $("#g-units");
+  if (i && document.activeElement !== i) i.value = state.units;
+  const g = $("#g-gems"), t = $("#g-total");
+  if (g) g.textContent = (state.units * 100000).toLocaleString("en-US") + " gems · " + b.label;
+  if (t) t.textContent = peso(state.units * b.rate);
+}
+
+/* ---------- cart ---------- */
+function addItem(item) {
+  const key = item.cat + "|" + item.label + "|" + item.detail;
+  const f = state.cart.find((c) => c.key === key);
+  if (f) f.qty += item.qty || 1; else state.cart.push(Object.assign({ key, qty: 1 }, item));
+  renderCart();
+  toast("Added: " + item.label);
+}
+function qtyText(c) { return c.cat === "gems" ? (c.qty * 100000).toLocaleString("en-US") + " gems" : "× " + c.qty; }
+function renderCart() {
+  const L = $("#lines");
+  if (!state.cart.length) L.innerHTML = `<div class="empty">Nothing here yet. Pick a product to add it.</div>`;
+  else L.innerHTML = state.cart.map((c, i) => `<div class="line"><div class="t">${esc(c.label)}</div>
+    <div class="p">${peso(c.price * c.qty)}</div><div class="d">${esc(c.detail)} · ${qtyText(c)}</div>
+    <div class="q"><button data-cart="dec" data-i="${i}" aria-label="Less ${esc(c.label)}">−</button><span>${c.qty}</span>
+    <button data-cart="inc" data-i="${i}" aria-label="More ${esc(c.label)}">+</button>
+    <button class="rm" data-cart="rm" data-i="${i}">Remove</button></div></div>`).join("");
+  const cats = [...new Set(state.cart.map((c) => c.cat))];
+  const names = { gems: "Gems", code: "RSS Code", manual: "Manual RSS", bot: "Bot Services" };
+  $("#rule-links").innerHTML = [`<button data-rules="general">General rules</button>`]
+    .concat(cats.map((c) => `<button data-rules="${c}">${names[c]} rules</button>`))
+    .concat([`<button data-rules="agreement">Customer agreement</button>`]).join("");
+  $("#bot-check").hidden = !cats.includes("bot");
+  updateOrder();
+}
+function total() { return state.cart.reduce((s, c) => s + c.price * c.qty, 0); }
+function buildMessage() {
+  const ign = $("#ign").value.trim(), kd = $("#kdm").value.trim();
+  const cats = [...new Set(state.cart.map((c) => c.cat))];
+  const names = { gems: "Gems", code: "RSS Code", manual: "Manual RSS", bot: "Bot Services" };
+  const lines = state.cart.map((c, i) => `${i + 1}. ${c.label} (${c.detail}) ${qtyText(c)} = ${peso(c.price * c.qty)}`);
+  return [
+    "*PINOY LM SHOP ORDER*",
+    "IGN: " + (ign || "will provide in chat"),
+    "Kingdom: " + (kd || "will provide in chat"),
+    "",
+    "*Items*",
+    ...lines,
+    "",
+    "*TOTAL: " + peso(total()) + "*",
+    "",
+    "Rules accepted: General, " + cats.map((c) => names[c]).join(", "),
+    "Customer Agreement: accepted",
+    cats.includes("bot") ? "Bot ban risk: acknowledged" : null,
+    "I will send any other details you need to process this order here in the chat."
+  ].filter((x) => x !== null).join("\n");
+}
+function missing() {
+  if (!state.cart.length) return "Add at least one item to your order.";
+  if (!$("#agree").checked) return "Tick the agreement box to continue.";
+  if (!$("#bot-check").hidden && !$("#botagree").checked) return "Tick the Bot Services risk box to continue.";
+  return "";
+}
+function updateOrder() {
+  const t = total(), n = state.cart.reduce((s, c) => s + c.qty, 0);
+  $("#total").textContent = peso(t);
+  $("#mtotal").textContent = peso(t);
+  $("#mcount").textContent = n + (n === 1 ? " item" : " items");
+  $("#mbar").classList.toggle("on", n > 0);
+  const a = $("#place"), m = missing();
+  a.setAttribute("aria-disabled", m ? "true" : "false");
+  a.href = m ? "#" : waLink(buildMessage());
+  if (!m) $("#place-hint").textContent = "";
+}
+
+/* ---------- modal & toast ---------- */
+let lastFocus = null;
+function openRules(key) {
+  const r = RULES[key]; if (!r) return;
+  lastFocus = document.activeElement;
+  $("#mtitle").textContent = r.title;
+  let h = "";
+  if (r.warn) h += `<div class="warnbox"><p><b>Important: Lords Mobile bot service disclaimer</b></p>${BOT_WARNING.map((x) => `<p>${esc(x)}</p>`).join("")}</div>`;
+  if (r.intro) h += `<p>${esc(r.intro)}</p>`;
+  h += `<ul>${r.items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
+  $("#mbody").innerHTML = h;
+  $("#modal").hidden = false;
+  $("#mclose").focus();
+}
+function closeRules() { $("#modal").hidden = true; if (lastFocus) lastFocus.focus(); }
+let tt;
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 1600); }
+
+/* ---------- events ---------- */
+document.addEventListener("click", (e) => {
+  const tab = e.target.closest("[data-tab]");
+  if (tab) { state.tab = tab.dataset.tab; renderTabs(); renderPanel(); return; }
+  const rules = e.target.closest("[data-rules]");
+  if (rules) { openRules(rules.dataset.rules); return; }
+  const cart = e.target.closest("[data-cart]");
+  if (cart) {
+    const i = +cart.dataset.i, c = state.cart[i], a = cart.dataset.cart;
+    if (a === "inc") c.qty++;
+    if (a === "dec") { c.qty--; if (c.qty < 1) state.cart.splice(i, 1); }
+    if (a === "rm") state.cart.splice(i, 1);
+    renderCart(); return;
+  }
+  const act = e.target.closest("[data-act]");
+  if (!act) return;
+  const a = act.dataset.act;
+  if (a === "add") { const it = state.reg[act.dataset.id]; if (it) addItem(Object.assign({}, it)); }
+  else if (a === "bracket") { state.bracket = +act.dataset.i; renderPanel(); }
+  else if (a === "gstep") { state.units = Math.min(9999, Math.max(1, state.units + +act.dataset.d)); updateGems(); }
+  else if (a === "gpreset") { state.units = +act.dataset.n; updateGems(); }
+  else if (a === "gadd") {
+    const b = GEMS[state.bracket];
+    addItem({ cat: "gems", label: "Gems · Might " + b.label, detail: peso(b.rate) + " per 100K", price: b.rate, qty: state.units });
+  }
+  else if (a === "kd") { state.kd = act.dataset.v; renderPanel(); }
+  else if (a === "method") { state.method = act.dataset.v; renderPanel(); }
+});
+document.addEventListener("input", (e) => {
+  if (e.target.id === "g-units") {
+    const n = parseInt(e.target.value.replace(/\D/g, ""), 10);
+    state.units = Math.min(9999, Math.max(1, isNaN(n) ? 1 : n));
+    updateGems();
+  }
+  if (["ign", "kdm", "agree", "botagree"].includes(e.target.id)) updateOrder();
+});
+document.addEventListener("change", (e) => {
+  if (e.target.id === "g-units") { e.target.value = state.units; }
+});
+$("#place").addEventListener("click", (e) => {
+  const m = missing();
+  if (m) { e.preventDefault(); $("#place-hint").textContent = m; }
+  else { $("#place-hint").textContent = "WhatsApp should open. If not, check your pop-up settings and tap the button again."; }
+});
+$("#mgo").addEventListener("click", (e) => {
+  e.preventDefault();
+  $("#order").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+$("#mclose").addEventListener("click", closeRules);
+$("#modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeRules(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#modal").hidden) closeRules(); });
+
+/* ---------- start ---------- */
+$("#wa-top").href = waLink("Hi PINOY LM SHOP, I have a question.");
+renderTabs(); renderPanel(); renderCart();
+</script>
+</body>
+</html>
